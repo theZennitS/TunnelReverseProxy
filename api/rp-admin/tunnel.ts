@@ -8,13 +8,13 @@ import {
 
 async function updateGlobalConfig(items: Array<Record<string, unknown>>) {
   const edgeConfigId = process.env.EDGE_CONFIG_ID;
-  const apiToken = process.env.VERCEL_API_TOKEN;
+  const apiToken = process.env.RP_VERCEL_TOKEN;
   if (!edgeConfigId || !apiToken) {
-    throw new Error('EDGE_CONFIG_ID or VERCEL_API_TOKEN is not configured.');
+    throw new Error('EDGE_CONFIG_ID or RP_VERCEL_TOKEN is not configured.');
   }
 
-  const teamQuery = process.env.VERCEL_TEAM_ID
-    ? `?teamId=${encodeURIComponent(process.env.VERCEL_TEAM_ID)}`
+  const teamQuery = process.env.RP_VERCEL_TEAM_ID
+    ? `?teamId=${encodeURIComponent(process.env.RP_VERCEL_TEAM_ID)}`
     : '';
 
   const res = await fetch(
