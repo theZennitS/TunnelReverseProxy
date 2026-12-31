@@ -1,232 +1,426 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Tunnel Reverse Proxy — Admin</title>
     <style>
       :root {
-        --bg: #0b0e14;
-        --card: #131822;
-        --border: #232b3b;
-        --text: #e6edf3;
-        --muted: #8b949e;
-        --accent: #3b82f6;
-        --accent-hover: #2563eb;
-        --ok: #22c55e;
-        --warn: #f59e0b;
-        --err: #ef4444;
+        --background: #000000;
+        --foreground: #fafafa;
+        --card: #09090b;
+        --card-foreground: #fafafa;
+        --muted: #18181b;
+        --muted-foreground: #a1a1aa;
+        --border: #27272a;
+        --input: #27272a;
+        --ring: #d4d4d8;
+        --primary: #fafafa;
+        --primary-foreground: #09090b;
+        --secondary: #18181b;
+        --secondary-foreground: #fafafa;
+        --destructive: #7f1d1d;
+        --destructive-foreground: #fecaca;
+        --destructive-border: #991b1b;
+        --success-bg: #052e16;
+        --success-border: #14532d;
+        --success-text: #86efac;
+        --warn-bg: #271b05;
+        --warn-border: #78350f;
+        --warn-text: #fcd34d;
+        --radius: 0.5rem;
       }
-      * { box-sizing: border-box; }
+
+      * {
+        box-sizing: border-box;
+        border-color: var(--border);
+      }
+
       body {
         margin: 0;
         min-height: 100vh;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        background: var(--bg);
-        color: var(--text);
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        background-color: var(--background);
+        color: var(--foreground);
+        -webkit-font-smoothing: antialiased;
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 24px;
+        padding: 24px 16px;
       }
-      .wrap {
+
+      .container {
         width: 100%;
-        max-width: 560px;
-      }
-      .card {
-        background: var(--card);
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        padding: 24px;
-        margin-bottom: 16px;
-      }
-      .header {
+        max-width: 540px;
         display: flex;
-        align-items: center;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      /* shadcn Card */
+      .card {
+        background-color: var(--card);
+        color: var(--card-foreground);
+        border: 1px solid var(--border);
+        border-radius: calc(var(--radius) + 2px);
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.8);
+      }
+      .card-header {
+        padding: 20px 24px 0;
+        display: flex;
+        align-items: flex-start;
         justify-content: space-between;
         gap: 12px;
-        margin-bottom: 20px;
       }
-      h1 {
-        font-size: 1.25rem;
+      .card-title {
+        font-size: 1.125rem;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        line-height: 1.3;
         margin: 0;
       }
-      h2 {
-        font-size: 1rem;
-        margin: 0 0 14px;
-      }
-      .muted {
-        color: var(--muted);
+      .card-description {
         font-size: 0.875rem;
+        color: var(--muted-foreground);
+        margin: 4px 0 0;
       }
-      label {
+      .card-content {
+        padding: 20px 24px 24px;
+      }
+
+      /* shadcn Label & Input */
+      .field {
+        margin-bottom: 16px;
+      }
+      .label {
         display: block;
-        font-size: 0.85rem;
-        color: var(--muted);
-        margin-bottom: 6px;
-      }
-      input[type="text"],
-      input[type="password"],
-      input[type="url"] {
-        width: 100%;
-        padding: 10px 12px;
-        border-radius: 8px;
-        border: 1px solid var(--border);
-        background: #0d1117;
-        color: var(--text);
-        font-size: 0.95rem;
-        margin-bottom: 14px;
-      }
-      input:focus {
-        outline: 2px solid var(--accent);
-        border-color: transparent;
-      }
-      .check {
-        display: flex;
-        align-items: center;
-        gap: 8px;
         font-size: 0.875rem;
-        color: var(--text);
+        font-weight: 500;
+        line-height: 1;
+        margin-bottom: 8px;
+        color: var(--foreground);
+      }
+      .input {
+        display: flex;
+        height: 40px;
+        width: 100%;
+        border-radius: var(--radius);
+        border: 1px solid var(--input);
+        background-color: #000000;
+        padding: 8px 12px;
+        font-size: 0.875rem;
+        color: var(--foreground);
+        transition: border-color 0.15s, box-shadow 0.15s;
+      }
+      .input::placeholder {
+        color: #52525b;
+      }
+      .input:focus {
+        outline: none;
+        border-color: var(--ring);
+        box-shadow: 0 0 0 1px var(--ring);
+      }
+
+      /* shadcn Switch */
+      .switch-row {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background-color: #050506;
         margin-bottom: 10px;
         cursor: pointer;
       }
-      .check input { margin: 0; }
-      .row {
-        display: flex;
-        gap: 10px;
-        flex-wrap: wrap;
-        margin-top: 14px;
+      .switch-row:hover {
+        background-color: #0d0d10;
       }
-      button, .btn {
-        appearance: none;
-        border: 1px solid transparent;
-        border-radius: 8px;
-        padding: 10px 16px;
-        font-size: 0.9rem;
-        font-weight: 600;
-        cursor: pointer;
-        text-decoration: none;
+      .switch-title {
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--foreground);
+        display: block;
+      }
+      .switch-desc {
+        font-size: 0.75rem;
+        color: var(--muted-foreground);
+        margin-top: 2px;
+        display: block;
+        line-height: 1.4;
+      }
+      .switch {
+        position: relative;
+        width: 38px;
+        height: 22px;
+        flex-shrink: 0;
+        margin-top: 2px;
+      }
+      .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+        position: absolute;
+      }
+      .switch-track {
+        position: absolute;
+        inset: 0;
+        background-color: #27272a;
+        border-radius: 9999px;
+        transition: background-color 0.15s;
+      }
+      .switch-thumb {
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 18px;
+        height: 18px;
+        background-color: #a1a1aa;
+        border-radius: 9999px;
+        transition: transform 0.15s, background-color 0.15s;
+      }
+      .switch input:checked + .switch-track {
+        background-color: var(--primary);
+      }
+      .switch input:checked + .switch-track .switch-thumb {
+        transform: translateX(16px);
+        background-color: var(--primary-foreground);
+      }
+
+      /* shadcn Button */
+      .btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        gap: 8px;
+        height: 38px;
+        padding: 0 16px;
+        border-radius: var(--radius);
+        font-size: 0.875rem;
+        font-weight: 500;
+        cursor: pointer;
+        border: 1px solid transparent;
+        text-decoration: none;
+        transition: background-color 0.15s, border-color 0.15s, opacity 0.15s;
+      }
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
       }
       .btn-primary {
-        background: var(--accent);
-        color: #fff;
+        background-color: var(--primary);
+        color: var(--primary-foreground);
       }
-      .btn-primary:hover { background: var(--accent-hover); }
-      .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
-      .btn-secondary {
-        background: transparent;
+      .btn-primary:hover:not(:disabled) {
+        background-color: #e4e4e7;
+      }
+      .btn-outline {
+        background-color: transparent;
         border-color: var(--border);
-        color: var(--text);
+        color: var(--foreground);
       }
-      .btn-secondary:hover { background: #1c2331; }
-      .btn-danger {
-        background: transparent;
-        border-color: rgba(239, 68, 68, 0.4);
-        color: var(--err);
+      .btn-outline:hover:not(:disabled) {
+        background-color: var(--secondary);
       }
-      .btn-danger:hover { background: rgba(239, 68, 68, 0.12); }
+      .btn-destructive {
+        background-color: rgba(127, 29, 29, 0.25);
+        border-color: var(--destructive-border);
+        color: var(--destructive-foreground);
+      }
+      .btn-destructive:hover:not(:disabled) {
+        background-color: rgba(127, 29, 29, 0.45);
+      }
+      .btn-sm {
+        height: 32px;
+        padding: 0 12px;
+        font-size: 0.8125rem;
+      }
+      .btn-full {
+        width: 100%;
+      }
+
+      /* shadcn Badge */
       .badges {
         display: flex;
-        gap: 8px;
         flex-wrap: wrap;
-        margin: 10px 0;
+        gap: 6px;
+        margin-top: 10px;
       }
       .badge {
-        font-size: 0.75rem;
-        padding: 3px 9px;
-        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 9999px;
         border: 1px solid var(--border);
-        background: #0d1117;
+        padding: 2px 10px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        background-color: var(--secondary);
+        color: var(--secondary-foreground);
       }
-      .badge.ok { border-color: rgba(34, 197, 94, 0.4); color: var(--ok); }
-      .badge.warn { border-color: rgba(245, 158, 11, 0.4); color: var(--warn); }
-      .mono {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        word-break: break-all;
-        font-size: 0.9rem;
+      .badge-ok {
+        background-color: var(--success-bg);
+        border-color: var(--success-border);
+        color: var(--success-text);
       }
-      .msg {
-        margin-top: 12px;
-        padding: 10px 12px;
-        border-radius: 8px;
-        font-size: 0.875rem;
+      .badge-warn {
+        background-color: var(--warn-bg);
+        border-color: var(--warn-border);
+        color: var(--warn-text);
+      }
+
+      /* shadcn Alert */
+      .alert {
+        margin-top: 14px;
+        padding: 12px 14px;
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        font-size: 0.8125rem;
+        line-height: 1.45;
         display: none;
       }
-      .msg.show { display: block; }
-      .msg.ok { background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.35); color: #86efac; }
-      .msg.err { background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #fca5a5; }
-      .hidden { display: none; }
+      .alert.show { display: block; }
+      .alert-ok {
+        background-color: var(--success-bg);
+        border-color: var(--success-border);
+        color: var(--success-text);
+      }
+      .alert-err {
+        background-color: rgba(127, 29, 29, 0.25);
+        border-color: var(--destructive-border);
+        color: var(--destructive-foreground);
+      }
+
+      .status-box {
+        padding: 14px;
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        background-color: #000000;
+      }
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.875rem;
+        word-break: break-all;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .separator {
+        height: 1px;
+        background-color: var(--border);
+        margin: 16px 0;
+      }
+      .hidden { display: none !important; }
+      svg { width: 15px; height: 15px; flex-shrink: 0; }
     </style>
   </head>
   <body>
-    <main class="wrap">
-      <!-- Login View -->
+    <main class="container">
+      <!-- Login Card -->
       <section id="login-view" class="card hidden">
-        <div class="header">
+        <div class="card-header">
           <div>
-            <h1>Tunnel Reverse Proxy</h1>
-            <div class="muted">Sign in to manage the active tunnel target</div>
+            <h1 class="card-title">Tunnel Reverse Proxy</h1>
+            <p class="card-description">Sign in to manage the active tunnel target</p>
           </div>
         </div>
-        <form id="login-form">
-          <label for="username">Username</label>
-          <input id="username" type="text" autocomplete="username" required value="admin" />
-          <label for="password">Password</label>
-          <input id="password" type="password" autocomplete="current-password" required />
-          <button id="login-btn" class="btn-primary" type="submit" style="width: 100%">Sign In</button>
-          <div id="login-msg" class="msg"></div>
-        </form>
-      </section>
-
-      <!-- Dashboard View -->
-      <section id="dash-view" class="hidden">
-        <div class="card">
-          <div class="header">
-            <div>
-              <h1>Tunnel Reverse Proxy</h1>
-              <div class="muted">Signed in as <strong id="whoami">admin</strong> · Region <span class="mono">bom1</span></div>
+        <div class="card-content">
+          <form id="login-form">
+            <div class="field">
+              <label class="label" for="username">Username</label>
+              <input id="username" class="input" type="text" autocomplete="username" required value="admin" />
             </div>
-            <button id="logout-btn" class="btn-secondary" type="button">Log Out</button>
-          </div>
-
-          <h2>Active Tunnel</h2>
-          <div id="active-box">
-            <div class="muted">Loading...</div>
-          </div>
-          <div class="row">
-            <a id="open-mask-btn" class="btn btn-secondary" href="/" target="_blank" rel="noopener">Open Proxy Root (/)</a>
-            <button id="clear-btn" class="btn-danger hidden" type="button">Disconnect Tunnel</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2>Load / Switch Tunnel URL</h2>
-          <form id="tunnel-form">
-            <label for="tunnel-url">Tunnel Origin URL (HTTPS)</label>
-            <input
-              id="tunnel-url"
-              type="url"
-              placeholder="https://quiet-marble-otter.trycloudflare.com"
-              required
-            />
-            <label class="check">
-              <input id="allow-custom" type="checkbox" checked />
-              Allow any custom HTTPS host (beyond known tunnel providers)
-            </label>
-            <label class="check">
-              <input id="force-tier2" type="checkbox" />
-              Force Tier 2 streaming proxy (header &amp; redirect rewriting)
-            </label>
-            <div class="row">
-              <button id="save-btn" class="btn-primary" type="submit">Activate Tunnel</button>
+            <div class="field">
+              <label class="label" for="password">Password</label>
+              <input id="password" class="input" type="password" autocomplete="current-password" placeholder="Enter admin password" required />
             </div>
-            <div id="tunnel-msg" class="msg"></div>
+            <button id="login-btn" class="btn btn-primary btn-full" type="submit">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              Sign In
+            </button>
+            <div id="login-msg" class="alert"></div>
           </form>
         </div>
       </section>
+
+      <!-- Dashboard View -->
+      <div id="dash-view" class="container hidden" style="padding: 0;">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h1 class="card-title">Tunnel Reverse Proxy</h1>
+              <p class="card-description">Signed in as <strong id="whoami" style="color: var(--foreground);">admin</strong> · Region <span class="mono" style="font-size: 0.8rem;">bom1</span></p>
+            </div>
+            <button id="logout-btn" class="btn btn-outline btn-sm" type="button">Log Out</button>
+          </div>
+          <div class="card-content">
+            <div class="label" style="margin-bottom: 8px;">Active Tunnel</div>
+            <div id="active-box" class="status-box">
+              <span style="color: var(--muted-foreground); font-size: 0.875rem;">Loading...</span>
+            </div>
+            <div class="actions">
+              <a id="open-mask-btn" class="btn btn-outline btn-sm" href="/" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
+                Open Proxy Root (/)
+              </a>
+              <button id="clear-btn" class="btn btn-destructive btn-sm hidden" type="button">Disconnect Tunnel</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Load / Switch Tunnel URL</h2>
+              <p class="card-description">Updates Global Config immediately with zero redeploys</p>
+            </div>
+          </div>
+          <div class="card-content">
+            <form id="tunnel-form">
+              <div class="field">
+                <label class="label" for="tunnel-url">Tunnel Origin URL (HTTPS)</label>
+                <input
+                  id="tunnel-url"
+                  class="input mono"
+                  type="url"
+                  placeholder="https://quiet-marble-otter.trycloudflare.com"
+                  required
+                />
+              </div>
+
+              <label class="switch-row">
+                <div>
+                  <span class="switch-title">Allow any custom HTTPS host</span>
+                  <span class="switch-desc">Accepts any public HTTPS domain beyond known tunnel providers (Cloudflare, ngrok, Pinggy, etc.). Private/localhost IPs remain blocked.</span>
+                </div>
+                <span class="switch">
+                  <input id="allow-custom" type="checkbox" checked />
+                  <span class="switch-track"><span class="switch-thumb"></span></span>
+                </span>
+              </label>
+
+              <label class="switch-row">
+                <div>
+                  <span class="switch-title">Force Tier 2 streaming proxy</span>
+                  <span class="switch-desc">Routes via /api/rp-proxy instead of native CDN rewrite. Enable if your app sends redirects back to the tunnel URL or needs header rewriting.</span>
+                </div>
+                <span class="switch">
+                  <input id="force-tier2" type="checkbox" />
+                  <span class="switch-track"><span class="switch-thumb"></span></span>
+                </span>
+              </label>
+
+              <div class="actions">
+                <button id="save-btn" class="btn btn-primary btn-full" type="submit">Activate Tunnel</button>
+              </div>
+              <div id="tunnel-msg" class="alert"></div>
+            </form>
+          </div>
+        </section>
+      </div>
     </main>
 
     <script>
@@ -243,15 +437,23 @@
 
       function showMsg(el, text, type) {
         el.textContent = text;
-        el.className = 'msg show ' + type;
+        el.className = 'alert show ' + (type === 'ok' ? 'alert-ok' : 'alert-err');
       }
       function hideMsg(el) {
-        el.className = 'msg';
+        el.className = 'alert';
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
       }
 
       function renderActive(active, tier) {
         if (!active || !active.url) {
-          activeBox.innerHTML = '<div class="muted">No active tunnel configured. Visitors currently see 503.</div>';
+          activeBox.innerHTML = '<span style="color: var(--muted-foreground); font-size: 0.875rem;">No active tunnel configured. Visitors currently see 503.</span>';
           clearBtn.classList.add('hidden');
           return;
         }
@@ -261,19 +463,11 @@
         activeBox.innerHTML = `
           <div class="mono">${escapeHtml(active.url)}</div>
           <div class="badges">
-            <span class="badge ok">${escapeHtml(active.provider || 'Tunnel')}</span>
-            <span class="badge ${tier === 'tier2' ? 'warn' : 'ok'}">${escapeHtml(tierLabel)}</span>
+            <span class="badge badge-ok">${escapeHtml(active.provider || 'Tunnel')}</span>
+            <span class="badge ${tier === 'tier2' ? 'badge-warn' : 'badge-ok'}">${escapeHtml(tierLabel)}</span>
             <span class="badge">Updated: ${escapeHtml(updated)}</span>
           </div>
         `;
-      }
-
-      function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
       }
 
       async function loadState() {
@@ -324,7 +518,7 @@
           }
           document.getElementById('password').value = '';
           await loadState();
-        } catch (err) {
+        } catch {
           showMsg(loginMsg, 'Network error while signing in.', 'err');
         } finally {
           btn.disabled = false;
