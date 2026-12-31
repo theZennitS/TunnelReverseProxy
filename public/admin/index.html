@@ -313,6 +313,54 @@
         background-color: var(--border);
         margin: 16px 0;
       }
+      /* shadcn Tabs */
+      .tabs-list {
+        display: inline-flex;
+        height: 36px;
+        align-items: center;
+        border-radius: var(--radius);
+        background-color: var(--muted);
+        padding: 3px;
+        border: 1px solid var(--border);
+      }
+      .tab-trigger {
+        appearance: none;
+        border: none;
+        background: transparent;
+        color: var(--muted-foreground);
+        font-size: 0.8125rem;
+        font-weight: 500;
+        padding: 5px 14px;
+        border-radius: calc(var(--radius) - 2px);
+        cursor: pointer;
+        transition: background-color 0.15s, color 0.15s;
+      }
+      .tab-trigger.active {
+        background-color: #000000;
+        color: var(--foreground);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+      }
+      .log-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-height: 420px;
+        overflow-y: auto;
+      }
+      .log-item {
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background-color: #000000;
+        font-size: 0.8125rem;
+      }
+      .log-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 4px;
+      }
       .hidden { display: none !important; }
       svg { width: 15px; height: 15px; flex-shrink: 0; }
     </style>
@@ -356,7 +404,13 @@
             </div>
             <button id="logout-btn" class="btn btn-outline btn-sm" type="button">Log Out</button>
           </div>
-          <div class="card-content">
+          <div style="padding: 14px 24px 0;">
+            <div class="tabs-list">
+              <button id="tab-tunnel" class="tab-trigger active" type="button">Tunnel</button>
+              <button id="tab-logs" class="tab-trigger" type="button">Logs</button>
+            </div>
+          </div>
+          <div id="panel-tunnel" class="card-content">
             <div class="label" style="margin-bottom: 8px;">Active Tunnel</div>
             <div id="active-box" class="status-box">
               <span style="color: var(--muted-foreground); font-size: 0.875rem;">Loading...</span>
@@ -369,9 +423,21 @@
               <button id="clear-btn" class="btn btn-destructive btn-sm hidden" type="button">Disconnect Tunnel</button>
             </div>
           </div>
+          <div id="panel-logs" class="card-content hidden">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+              <span class="label" style="margin: 0;">Recent Activity &amp; Probe Logs</span>
+              <div style="display: flex; gap: 6px;">
+                <button id="refresh-logs-btn" class="btn btn-outline btn-sm" type="button">Refresh</button>
+                <button id="clear-logs-btn" class="btn btn-destructive btn-sm" type="button">Clear</button>
+              </div>
+            </div>
+            <div id="logs-box" class="log-list">
+              <span style="color: var(--muted-foreground); font-size: 0.875rem;">Loading logs...</span>
+            </div>
+          </div>
         </section>
 
-        <section class="card">
+        <section id="tunnel-form-card" class="card">
           <div class="card-header">
             <div>
               <h2 class="card-title">Load / Switch Tunnel URL</h2>
@@ -434,6 +500,73 @@
       const clearBtn = document.getElementById('clear-btn');
       const logoutBtn = document.getElementById('logout-btn');
       const whoami = document.getElementById('whoami');
+      const tabTunnel = document.getElementById('tab-tunnel');
+      const tabLogs = document.getElementById('tab-logs');
+      const panelTunnel = document.getElementById('panel-tunnel');
+      const panelLogs = document.getElementById('panel-logs');
+      const tunnelFormCard = document.getElementById('tunnel-form-card');
+      const logsBox = document.getElementById('logs-box');
+      const refreshLogsBtn = document.getElementById('refresh-logs-btn');
+      const clearLogsBtn = document.getElementById('clear-logs-btn');
+
+      function switchTab(tab) {
+        if (tab === 'logs') {
+          tabLogs.classList.add('active');
+          tabTunnel.classList.remove('active');
+          panelLogs.classList.remove('hidden');
+          panelTunnel.classList.add('hidden');
+          tunnelFormCard.classList.add('hidden');
+          loadLogs();
+        } else {
+          tabTunnel.classList.add('active');
+          tabLogs.classList.remove('active');
+          panelTunnel.classList.remove('hidden');
+          tunnelFormCard.classList.remove('hidden');
+          panelLogs.classList.add('hidden');
+        }
+      }
+
+      tabTunnel.addEventListener('click', () => switchTab('tunnel'));
+      tabLogs.addEventListener('click', () => switchTab('logs'));
+
+      async function loadLogs() {
+        logsBox.innerHTML = '<span style="color: var(--muted-foreground); font-size: 0.875rem;">Loading logs...</span>';
+        try {
+          const res = await fetch('/api/rp-admin/logs');
+          if (!res.ok) {
+            logsBox.innerHTML = '<span style="color: var(--destructive-foreground); font-size: 0.875rem;">Failed to load logs.</span>';
+            return;
+          }
+          const data = await res.json();
+          const logs = data.logs || [];
+          if (logs.length === 0) {
+            logsBox.innerHTML = '<span style="color: var(--muted-foreground); font-size: 0.875rem;">No logs recorded yet. Activate or disconnect a tunnel to record events.</span>';
+            return;
+          }
+          logsBox.innerHTML = logs.map((entry) => {
+            const time = entry.timestamp ? new Date(entry.timestamp).toLocaleString() : '—';
+            const badgeClass = entry.action === 'ACTIVATE' ? (entry.probeStatus ? 'badge-ok' : 'badge-warn') : 'badge';
+            return `
+              <div class="log-item">
+                <div class="log-top">
+                  <span class="badge ${badgeClass}">${escapeHtml(entry.action)}</span>
+                  <span style="color: var(--muted-foreground); font-size: 0.75rem;">${escapeHtml(time)}</span>
+                </div>
+                <div style="color: var(--foreground);">${escapeHtml(entry.message)}</div>
+                ${entry.url ? `<div class="mono" style="color: var(--muted-foreground); font-size: 0.75rem; margin-top: 4px;">${escapeHtml(entry.url)}</div>` : ''}
+              </div>
+            `;
+          }).join('');
+        } catch {
+          logsBox.innerHTML = '<span style="color: var(--destructive-foreground); font-size: 0.875rem;">Network error loading logs.</span>';
+        }
+      }
+
+      refreshLogsBtn.addEventListener('click', loadLogs);
+      clearLogsBtn.addEventListener('click', async () => {
+        const res = await fetch('/api/rp-admin/logs', { method: 'DELETE' });
+        if (res.ok) loadLogs();
+      });
 
       function showMsg(el, text, type) {
         el.textContent = text;

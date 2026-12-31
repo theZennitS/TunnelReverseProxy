@@ -6,6 +6,19 @@ export interface TunnelConfig {
   updatedAt: string;
 }
 
+export interface TunnelLogEntry {
+  id: string;
+  timestamp: string;
+  action: 'ACTIVATE' | 'DISCONNECT' | 'ERROR';
+  actor: string;
+  url?: string;
+  provider?: string;
+  tier?: 'tier1' | 'tier2';
+  probeStatus?: number;
+  latencyMs?: number;
+  message: string;
+}
+
 interface ProviderRule {
   name: string;
   pattern: RegExp;

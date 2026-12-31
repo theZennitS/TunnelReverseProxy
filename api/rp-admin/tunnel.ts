@@ -4,7 +4,20 @@ import {
   needsTier2Proxy,
   validateTunnelUrl,
   type TunnelConfig,
+  type TunnelLogEntry,
 } from '../../lib/tunnel.js';
+
+const MAX_LOGS = 25;
+
+async function buildNextLogs(entry: Omit<TunnelLogEntry, 'id' | 'timestamp'>): Promise<TunnelLogEntry[]> {
+  const existing = (await get<TunnelLogEntry[]>('tunnel_logs')) ?? [];
+  const nextEntry: TunnelLogEntry = {
+    ...entry,
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    timestamp: new Date().toISOString(),
+  };
+  return [nextEntry, ...existing].slice(0, MAX_LOGS);
+}
 
 async function updateGlobalConfig(items: Array<Record<string, unknown>>) {
   const edgeConfigId = process.env.EDGE_CONFIG_ID;
@@ -117,6 +130,9 @@ export async function POST(request: Request) {
     return Response.json({ error: validated.error }, { status: 400 });
   }
 
+  const probe = await probeTunnel(validated.origin);
+  const tier = validated.needsTier2 || forceTier2 ? 'tier2' : 'tier1';
+
   const configValue: TunnelConfig = {
     url: validated.origin,
     provider: validated.provider,
@@ -125,6 +141,19 @@ export async function POST(request: Request) {
     updatedAt: new Date().toISOString(),
   };
 
+  const nextLogs = await buildNextLogs({
+    action: 'ACTIVATE',
+    actor: session.sub,
+    url: validated.origin,
+    provider: validated.provider,
+    tier,
+    probeStatus: probe.status,
+    latencyMs: probe.latencyMs,
+    message: probe.reachable
+      ? `Activated ${validated.provider} (${tier.toUpperCase()}) — HTTP ${probe.status} in ${probe.latencyMs}ms`
+      : `Activated ${validated.provider} (${tier.toUpperCase()}) — probe failed: ${probe.error || 'unreachable'}`,
+  });
+
   try {
     await updateGlobalConfig([
       {
@@ -132,14 +161,16 @@ export async function POST(request: Request) {
         key: 'active_tunnel',
         value: configValue,
       },
+      {
+        operation: 'upsert',
+        key: 'tunnel_logs',
+        value: nextLogs,
+      },
     ]);
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to update Global Config';
     return Response.json({ error: message }, { status: 502 });
   }
-
-  const probe = await probeTunnel(validated.origin);
-  const tier = validated.needsTier2 || forceTier2 ? 'tier2' : 'tier1';
 
   return Response.json(
     {
@@ -158,11 +189,22 @@ export async function DELETE(request: Request) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  const nextLogs = await buildNextLogs({
+    action: 'DISCONNECT',
+    actor: session.sub,
+    message: 'Disconnected active tunnel.',
+  });
+
   try {
     await updateGlobalConfig([
       {
         operation: 'delete',
         key: 'active_tunnel',
+      },
+      {
+        operation: 'upsert',
+        key: 'tunnel_logs',
+        value: nextLogs,
       },
     ]);
   } catch (err) {
