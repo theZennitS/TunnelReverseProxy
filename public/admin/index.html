@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tunnel Reverse Proxy — Admin</title>
+    <style>
+      :root {
+        --bg: #0b0e14;
+        --card: #131822;
+        --border: #232b3b;
+        --text: #e6edf3;
+        --muted: #8b949e;
+        --accent: #3b82f6;
+        --accent-hover: #2563eb;
+        --ok: #22c55e;
+        --warn: #f59e0b;
+        --err: #ef4444;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+      .wrap {
+        width: 100%;
+        max-width: 560px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 24px;
+        margin-bottom: 16px;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+      h1 {
+        font-size: 1.25rem;
+        margin: 0;
+      }
+      h2 {
+        font-size: 1rem;
+        margin: 0 0 14px;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 0.875rem;
+      }
+      label {
+        display: block;
+        font-size: 0.85rem;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+      input[type="text"],
+      input[type="password"],
+      input[type="url"] {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: #0d1117;
+        color: var(--text);
+        font-size: 0.95rem;
+        margin-bottom: 14px;
+      }
+      input:focus {
+        outline: 2px solid var(--accent);
+        border-color: transparent;
+      }
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.875rem;
+        color: var(--text);
+        margin-bottom: 10px;
+        cursor: pointer;
+      }
+      .check input { margin: 0; }
+      .row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 14px;
+      }
+      button, .btn {
+        appearance: none;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        padding: 10px 16px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .btn-primary {
+        background: var(--accent);
+        color: #fff;
+      }
+      .btn-primary:hover { background: var(--accent-hover); }
+      .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+      .btn-secondary {
+        background: transparent;
+        border-color: var(--border);
+        color: var(--text);
+      }
+      .btn-secondary:hover { background: #1c2331; }
+      .btn-danger {
+        background: transparent;
+        border-color: rgba(239, 68, 68, 0.4);
+        color: var(--err);
+      }
+      .btn-danger:hover { background: rgba(239, 68, 68, 0.12); }
+      .badges {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 10px 0;
+      }
+      .badge {
+        font-size: 0.75rem;
+        padding: 3px 9px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: #0d1117;
+      }
+      .badge.ok { border-color: rgba(34, 197, 94, 0.4); color: var(--ok); }
+      .badge.warn { border-color: rgba(245, 158, 11, 0.4); color: var(--warn); }
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        word-break: break-all;
+        font-size: 0.9rem;
+      }
+      .msg {
+        margin-top: 12px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        font-size: 0.875rem;
+        display: none;
+      }
+      .msg.show { display: block; }
+      .msg.ok { background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.35); color: #86efac; }
+      .msg.err { background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #fca5a5; }
+      .hidden { display: none; }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <!-- Login View -->
+      <section id="login-view" class="card hidden">
+        <div class="header">
+          <div>
+            <h1>Tunnel Reverse Proxy</h1>
+            <div class="muted">Sign in to manage the active tunnel target</div>
+          </div>
+        </div>
+        <form id="login-form">
+          <label for="username">Username</label>
+          <input id="username" type="text" autocomplete="username" required value="admin" />
+          <label for="password">Password</label>
+          <input id="password" type="password" autocomplete="current-password" required />
+          <button id="login-btn" class="btn-primary" type="submit" style="width: 100%">Sign In</button>
+          <div id="login-msg" class="msg"></div>
+        </form>
+      </section>
+
+      <!-- Dashboard View -->
+      <section id="dash-view" class="hidden">
+        <div class="card">
+          <div class="header">
+            <div>
+              <h1>Tunnel Reverse Proxy</h1>
+              <div class="muted">Signed in as <strong id="whoami">admin</strong> · Region <span class="mono">bom1</span></div>
+            </div>
+            <button id="logout-btn" class="btn-secondary" type="button">Log Out</button>
+          </div>
+
+          <h2>Active Tunnel</h2>
+          <div id="active-box">
+            <div class="muted">Loading...</div>
+          </div>
+          <div class="row">
+            <a id="open-mask-btn" class="btn btn-secondary" href="/" target="_blank" rel="noopener">Open Proxy Root (/)</a>
+            <button id="clear-btn" class="btn-danger hidden" type="button">Disconnect Tunnel</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Load / Switch Tunnel URL</h2>
+          <form id="tunnel-form">
+            <label for="tunnel-url">Tunnel Origin URL (HTTPS)</label>
+            <input
+              id="tunnel-url"
+              type="url"
+              placeholder="https://quiet-marble-otter.trycloudflare.com"
+              required
+            />
+            <label class="check">
+              <input id="allow-custom" type="checkbox" checked />
+              Allow any custom HTTPS host (beyond known tunnel providers)
+            </label>
+            <label class="check">
+              <input id="force-tier2" type="checkbox" />
+              Force Tier 2 streaming proxy (header &amp; redirect rewriting)
+            </label>
+            <div class="row">
+              <button id="save-btn" class="btn-primary" type="submit">Activate Tunnel</button>
+            </div>
+            <div id="tunnel-msg" class="msg"></div>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const loginView = document.getElementById('login-view');
+      const dashView = document.getElementById('dash-view');
+      const loginForm = document.getElementById('login-form');
+      const loginMsg = document.getElementById('login-msg');
+      const tunnelForm = document.getElementById('tunnel-form');
+      const tunnelMsg = document.getElementById('tunnel-msg');
+      const activeBox = document.getElementById('active-box');
+      const clearBtn = document.getElementById('clear-btn');
+      const logoutBtn = document.getElementById('logout-btn');
+      const whoami = document.getElementById('whoami');
+
+      function showMsg(el, text, type) {
+        el.textContent = text;
+        el.className = 'msg show ' + type;
+      }
+      function hideMsg(el) {
+        el.className = 'msg';
+      }
+
+      function renderActive(active, tier) {
+        if (!active || !active.url) {
+          activeBox.innerHTML = '<div class="muted">No active tunnel configured. Visitors currently see 503.</div>';
+          clearBtn.classList.add('hidden');
+          return;
+        }
+        clearBtn.classList.remove('hidden');
+        const tierLabel = tier === 'tier2' ? 'Tier 2 · Streaming Pass-Through' : 'Tier 1 · Native CDN Rewrite';
+        const updated = active.updatedAt ? new Date(active.updatedAt).toLocaleString() : '—';
+        activeBox.innerHTML = `
+          <div class="mono">${escapeHtml(active.url)}</div>
+          <div class="badges">
+            <span class="badge ok">${escapeHtml(active.provider || 'Tunnel')}</span>
+            <span class="badge ${tier === 'tier2' ? 'warn' : 'ok'}">${escapeHtml(tierLabel)}</span>
+            <span class="badge">Updated: ${escapeHtml(updated)}</span>
+          </div>
+        `;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      async function loadState() {
+        const res = await fetch('/api/rp-admin/auth');
+        const data = await res.json();
+        if (!data.authenticated) {
+          loginView.classList.remove('hidden');
+          dashView.classList.add('hidden');
+          return;
+        }
+        whoami.textContent = data.username || 'admin';
+        loginView.classList.add('hidden');
+        dashView.classList.remove('hidden');
+
+        const tRes = await fetch('/api/rp-admin/tunnel');
+        if (tRes.status === 401) {
+          loginView.classList.remove('hidden');
+          dashView.classList.add('hidden');
+          return;
+        }
+        const tData = await tRes.json();
+        renderActive(tData.active, tData.tier);
+        if (tData.active?.url) {
+          document.getElementById('tunnel-url').value = tData.active.url;
+          document.getElementById('allow-custom').checked = tData.active.allowCustomHost !== false;
+          document.getElementById('force-tier2').checked = Boolean(tData.active.forceTier2);
+        }
+      }
+
+      loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        hideMsg(loginMsg);
+        const btn = document.getElementById('login-btn');
+        btn.disabled = true;
+        try {
+          const res = await fetch('/api/rp-admin/auth', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              username: document.getElementById('username').value,
+              password: document.getElementById('password').value,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showMsg(loginMsg, data.error || 'Login failed', 'err');
+            return;
+          }
+          document.getElementById('password').value = '';
+          await loadState();
+        } catch (err) {
+          showMsg(loginMsg, 'Network error while signing in.', 'err');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      tunnelForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        hideMsg(tunnelMsg);
+        const btn = document.getElementById('save-btn');
+        btn.disabled = true;
+        try {
+          const res = await fetch('/api/rp-admin/tunnel', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              url: document.getElementById('tunnel-url').value,
+              allowCustomHost: document.getElementById('allow-custom').checked,
+              forceTier2: document.getElementById('force-tier2').checked,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showMsg(tunnelMsg, data.error || 'Failed to update tunnel URL', 'err');
+            return;
+          }
+          renderActive(data.active, data.tier);
+          const probe = data.probe;
+          const probeNote = probe?.reachable
+            ? `Upstream responded HTTP ${probe.status} in ${probe.latencyMs} ms.`
+            : `Saved, but upstream probe failed (${probe?.error || 'unreachable'}).`;
+          showMsg(tunnelMsg, `Active tunnel updated! ${probeNote}`, probe?.reachable ? 'ok' : 'err');
+        } catch {
+          showMsg(tunnelMsg, 'Network error while saving tunnel URL.', 'err');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      clearBtn.addEventListener('click', async () => {
+        hideMsg(tunnelMsg);
+        const res = await fetch('/api/rp-admin/tunnel', { method: 'DELETE' });
+        if (res.ok) {
+          renderActive(null, null);
+          showMsg(tunnelMsg, 'Active tunnel disconnected.', 'ok');
+        }
+      });
+
+      logoutBtn.addEventListener('click', async () => {
+        await fetch('/api/rp-admin/auth', { method: 'DELETE' });
+        await loadState();
+      });
+
+      loadState();
+    </script>
+  </body>
+</html>
